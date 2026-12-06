@@ -11,6 +11,10 @@ base {
 }
 
 repositories {
+	maven {
+		name = 'Mojang'
+		url = 'https://libraries.minecraft.net/'
+	}
 	mavenCentral()
 }
 

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "containerglow",
+  "version": "${version}",
+  "name": "Container Glow",
+  "description": "Chestek es furnace-ek koruli keret es kitoltes, falakon at is. M gombbal nyithato menu: szin, atlatszosag, vastagsag, ki/be kapcsolas.",
+  "authors": [],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "hu.containerglow.ContainerGlowClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.1",
+    "minecraft": "~26.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

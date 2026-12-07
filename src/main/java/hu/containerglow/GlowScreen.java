@@ -31,8 +31,8 @@ public class GlowScreen extends Screen {
 		int full = COL_W * 2 + GAP;
 		int top = this.height / 2 - 72;
 
+		// a StringWidget alapbol kozepre igazit a megadott szelessegen belul
 		StringWidget title = new StringWidget(left, top - 18, full, 9, this.title, this.font);
-		title.alignCenter();
 		this.addRenderableWidget(title);
 
 		// 1. sor

@@ -27,8 +27,8 @@ public class ContainerGlowClient implements ClientModInitializer {
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (OPEN_KEY.consumeClick()) {
-				if (client.screen == null && client.player != null) {
-					client.setScreen(new GlowScreen());
+				if (client.gui.screen() == null && client.player != null) {
+					client.gui.setScreen(new GlowScreen());
 				}
 			}
 		});

@@ -83,6 +83,6 @@ public class GlowConfig {
 		furnaceColor = Math.floorMod(furnaceColor, COLORS.length);
 		fillPercent = Math.max(0, Math.min(100, fillPercent));
 		lineWidth = Math.max(1, Math.min(8, lineWidth));
-		range = Math.max(8, Math.min(128, range));
+		range = Math.max(8, Math.min(512, range));
 	}
 }

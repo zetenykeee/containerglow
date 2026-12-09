@@ -14,7 +14,7 @@ Szükséges: JDK 25 és Gradle 9.x (vagy a Fabric sablon wrapperje).
 
     gradle build
 
-A kész mod: `build/libs/containerglow-1.0.0.jar` (a `-sources` jar nem kell).
+A kész mod: `build/libs/containerglow2-2.0.0.jar` (a `-sources` jar nem kell).
 Be kell tenni a mods mappába a Fabric Loader 0.19.x és a Fabric API 26.2 mellé.
 
 ## Ha nem fordul le
@@ -26,4 +26,4 @@ ahol egy névváltozás miatt módosítani kell.
 ## Jar fordítás GitHubon (telepítés nélkül)
 1. Hozz létre egy új GitHub repót, és töltsd fel ennek a mappának a tartalmát (a `.github` mappával együtt).
 2. Repo > Actions > Build > a legutóbbi futás > Artifacts > `containerglow-jar` letöltése.
-3. A zipben lévő `containerglow-1.0.0.jar` az, amit a Dawn Clientbe / mods mappába kell tenni.
+3. A zipben lévő `containerglow2-2.0.0.jar` az, amit a Dawn Clientbe / mods mappába kell tenni.

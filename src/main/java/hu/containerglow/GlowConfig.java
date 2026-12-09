@@ -41,6 +41,8 @@ public class GlowConfig {
 	public int fillPercent = 20;
 	// vonalvastagsag
 	public int lineWidth = 2;
+	// vonal a kepernyo kozepetol a chestekhez / furnace-ekhez
+	public boolean tracers = true;
 	// falon at is latszik
 	public boolean throughWalls = true;
 	// maximum tavolsag blokkban

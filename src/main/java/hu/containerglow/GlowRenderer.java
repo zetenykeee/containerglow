@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -75,6 +76,11 @@ public final class GlowRenderer {
 		double maxDistSq = (double) config.range * config.range;
 		int fillAlpha = Math.round(config.fillPercent * 255f / 100f);
 
+		// a vonal kezdete: kicsit a szemed elott es lejjebb, hogy a kozepen is latszodjon
+		Vec3 tracerStart = mc.player.getEyePosition()
+			.add(mc.player.getLookAngle().scale(0.6))
+			.add(0, -0.15, 0);
+
 		Iterator<Map.Entry<BlockPos, BlockEntity>> it = TRACKED.entrySet().iterator();
 		while (it.hasNext()) {
 			BlockEntity be = it.next().getValue();
@@ -125,6 +131,14 @@ public final class GlowRenderer {
 			var props = Gizmos.cuboid(box, style);
 			if (config.throughWalls) {
 				props.setAlwaysOnTop();
+			}
+
+			// vonal a kepernyo kozepetol a chest / furnace kozepeig
+			if (config.tracers) {
+				var lineProps = Gizmos.line(tracerStart, box.getCenter(), argb(255, rgb), config.lineWidth);
+				if (config.throughWalls) {
+					lineProps.setAlwaysOnTop();
+				}
 			}
 		}
 	}

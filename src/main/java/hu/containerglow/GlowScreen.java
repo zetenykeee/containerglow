@@ -52,7 +52,8 @@ public class GlowScreen extends Screen {
 		this.addRenderableWidget(new ValueSlider(right, top + ROW_H * 3, COL_W, "Vastagsag", 1, 8, c.lineWidth, "", v -> c.lineWidth = v));
 
 		// 5. sor
-		this.addRenderableWidget(new ValueSlider(left, top + ROW_H * 4, full, "Tavolsag", 8, 128, c.range, " blokk", v -> c.range = v));
+		this.addRenderableWidget(new ValueSlider(left, top + ROW_H * 4, COL_W, "Tavolsag", 8, 128, c.range, "", v -> c.range = v));
+		this.addRenderableWidget(toggle(right, top + ROW_H * 4, "Vonal", () -> c.tracers, v -> c.tracers = v));
 
 		// 6. sor
 		this.addRenderableWidget(Button.builder(Component.literal("Kesz"), b -> this.onClose())

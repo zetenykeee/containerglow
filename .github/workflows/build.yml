@@ -4,12 +4,15 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 25
@@ -18,9 +21,46 @@ jobs:
           gradle-version: current
       - name: Build
         run: gradle build --no-daemon
+
+      # Optional JAR signing. Configure the four repository Actions secrets
+      # only if you have a legitimate code-signing certificate/keystore.
+      - name: Sign JAR (optional)
+        env:
+          JAR_SIGNING_KEYSTORE_B64: ${{ secrets.JAR_SIGNING_KEYSTORE_B64 }}
+          JAR_SIGNING_STOREPASS: ${{ secrets.JAR_SIGNING_STOREPASS }}
+          JAR_SIGNING_KEYPASS: ${{ secrets.JAR_SIGNING_KEYPASS }}
+          JAR_SIGNING_ALIAS: ${{ secrets.JAR_SIGNING_ALIAS }}
+        run: |
+          set -euo pipefail
+          JAR="$(find build/libs -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+          if [ -z "$JAR" ]; then
+            echo "No distributable JAR found"
+            exit 1
+          fi
+          if [ -z "${JAR_SIGNING_KEYSTORE_B64:-}" ] || [ -z "${JAR_SIGNING_STOREPASS:-}" ] || [ -z "${JAR_SIGNING_KEYPASS:-}" ] || [ -z "${JAR_SIGNING_ALIAS:-}" ]; then
+            echo "Signing skipped: signing certificate secrets are not configured."
+            exit 0
+          fi
+          KEYSTORE="$RUNNER_TEMP/containerglow-signing.p12"
+          printf '%s' "$JAR_SIGNING_KEYSTORE_B64" | base64 --decode > "$KEYSTORE"
+          jarsigner -keystore "$KEYSTORE" -storetype PKCS12 \
+            -storepass:env JAR_SIGNING_STOREPASS \
+            -keypass:env JAR_SIGNING_KEYPASS \
+            "$JAR" "$JAR_SIGNING_ALIAS"
+          jarsigner -verify -strict -verbose "$JAR"
+          rm -f "$KEYSTORE"
+
+      - name: Create SHA-256 checksum
+        run: |
+          cd build/libs
+          JAR="$(find . -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+          test -n "$JAR"
+          sha256sum "$JAR" > "$JAR.sha256"
+
       - uses: actions/upload-artifact@v4
         with:
           name: containerglow-jar
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar
+            !build/libs/*-javadoc.jar

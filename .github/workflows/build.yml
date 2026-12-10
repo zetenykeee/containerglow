@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -64,3 +64,18 @@ jobs:
             build/libs/*.jar
             !build/libs/*-sources.jar
             !build/libs/*-javadoc.jar
+
+      # Kozvetlen, nyilvanos .jar letoltes (nem zip, nem kell bejelentkezes): Releases > latest
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd build/libs
+          JAR="$(find . -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+          test -n "$JAR"
+          gh release delete latest --cleanup-tag --yes || true
+          gh release create latest "$JAR" "$JAR.sha256" \
+            --title "Container Glow (latest)" \
+            --notes "Kliens oldali Fabric mod, Minecraft 26.2. Toltsd le a .jar fajlt, es tedd a mods mappaba. A .sha256 fajl az ellenorzoosszeg." \
+            --target "$GITHUB_SHA"

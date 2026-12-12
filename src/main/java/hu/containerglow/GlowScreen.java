@@ -83,7 +83,7 @@ public class GlowScreen extends Screen {
 
 			toggle(cx, top + ROW * 2, half, "Meg nem nyitott", () -> c.markUnvisited, () -> c.markUnvisited = !c.markUnvisited);
 			button(right, top + ROW * 2, half,
-				() -> "Szin: " + GlowConfig.COLORS[c.unvisitedColor].name(),
+				() -> "Keret: " + GlowConfig.COLORS[c.unvisitedColor].name(),
 				() -> BLACK | GlowConfig.COLORS[c.unvisitedColor].rgb(),
 				() -> false,
 				() -> c.unvisitedColor = (c.unvisitedColor + 1) % GlowConfig.COLORS.length);

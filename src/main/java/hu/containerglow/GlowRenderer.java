@@ -293,14 +293,16 @@ public final class GlowRenderer {
 	}
 
 	private static void draw(GlowConfig config, Vec3 tracerStart, int fillAlpha, Kind kind, AABB box, boolean visited) {
-		// meg ki nem nyitott (kinyithato) blokk: kulon szin
-		int rgb = (config.markUnvisited && kind.hasMenu && !visited)
-			? GlowConfig.COLORS[config.unvisitedColor].rgb()
-			: config.rgb(kind);
+		// a blokk sajat szine mindig latszik (kitoltes + vonal); a meg ki nem nyitott
+		// (kinyithato) blokk kerete a "meg nem nyitott" szinu, es erosebb a kitoltese
+		int rgb = config.rgb(kind);
+		boolean unvisited = config.markUnvisited && kind.hasMenu && !visited;
+		int strokeRgb = unvisited ? GlowConfig.COLORS[config.unvisitedColor].rgb() : rgb;
+		int effectiveFill = unvisited ? Math.max(fillAlpha, 80) : fillAlpha;
 
-		GizmoStyle style = fillAlpha > 0
-			? GizmoStyle.strokeAndFill(argb(255, rgb), config.lineWidth, argb(fillAlpha, rgb))
-			: GizmoStyle.stroke(argb(255, rgb), config.lineWidth);
+		GizmoStyle style = effectiveFill > 0
+			? GizmoStyle.strokeAndFill(argb(255, strokeRgb), config.lineWidth, argb(effectiveFill, rgb))
+			: GizmoStyle.stroke(argb(255, strokeRgb), config.lineWidth);
 
 		var props = Gizmos.cuboid(box, style);
 		if (config.throughWalls) {

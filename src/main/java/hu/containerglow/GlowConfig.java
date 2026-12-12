@@ -44,9 +44,6 @@ public class GlowConfig {
 	public boolean throughWalls = true;
 	// maximum tavolsag blokkban
 	public int range = 64;
-	// a meg ki nem nyitott chesteket / furnace-eket masik szinnel jelolje
-	public boolean markUnvisited = true;
-	public int unvisitedColor = 8;
 	// megjegyzi a mar latott blokkok helyet, igy messze is megmaradnak
 	public boolean remember = true;
 
@@ -123,7 +120,6 @@ public class GlowConfig {
 		}
 		kindColor = colorsFixed;
 
-		unvisitedColor = Math.floorMod(unvisitedColor, COLORS.length);
 		fillPercent = Math.max(0, Math.min(100, fillPercent));
 		lineWidth = Math.max(1, Math.min(8, lineWidth));
 		range = Math.max(8, Math.min(512, range));

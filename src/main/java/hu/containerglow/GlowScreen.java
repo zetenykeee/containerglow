@@ -39,7 +39,7 @@ public class GlowScreen extends Screen {
 	protected void init() {
 		GlowConfig c = GlowConfig.get();
 
-		int rows = page == 0 ? Kind.values().length : 6;
+		int rows = page == 0 ? Kind.values().length : 5;
 		int panelH = 50 + rows * ROW + 34;
 		int x0 = (this.width - W) / 2;
 		int y0 = Math.max(4, (this.height - panelH) / 2);
@@ -81,20 +81,13 @@ public class GlowScreen extends Screen {
 			toggle(cx, top + ROW, half, "Vonal", () -> c.tracers, () -> c.tracers = !c.tracers);
 			toggle(right, top + ROW, half, "Memoria", () -> c.remember, () -> c.remember = !c.remember);
 
-			toggle(cx, top + ROW * 2, half, "Meg nem nyitott", () -> c.markUnvisited, () -> c.markUnvisited = !c.markUnvisited);
-			button(right, top + ROW * 2, half,
-				() -> "Keret: " + GlowConfig.COLORS[c.unvisitedColor].name(),
-				() -> BLACK | GlowConfig.COLORS[c.unvisitedColor].rgb(),
-				() -> false,
-				() -> c.unvisitedColor = (c.unvisitedColor + 1) % GlowConfig.COLORS.length);
-
-			stepper(cx, top + ROW * 3, inner, () -> "Kitoltes: " + c.fillPercent + "%",
+			stepper(cx, top + ROW * 2, inner, () -> "Kitoltes: " + c.fillPercent + "%",
 				() -> c.fillPercent = Math.max(0, c.fillPercent - 10),
 				() -> c.fillPercent = Math.min(100, c.fillPercent + 10));
-			stepper(cx, top + ROW * 4, inner, () -> "Vastagsag: " + c.lineWidth,
+			stepper(cx, top + ROW * 3, inner, () -> "Vastagsag: " + c.lineWidth,
 				() -> c.lineWidth = Math.max(1, c.lineWidth - 1),
 				() -> c.lineWidth = Math.min(8, c.lineWidth + 1));
-			stepper(cx, top + ROW * 5, inner, () -> "Tavolsag: " + c.range + " blokk",
+			stepper(cx, top + ROW * 4, inner, () -> "Tavolsag: " + c.range + " blokk",
 				() -> c.range = Math.max(8, c.range - 16),
 				() -> c.range = Math.min(512, c.range + 16));
 		}

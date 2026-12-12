@@ -218,7 +218,6 @@ public final class GlowRenderer {
 			}
 
 			AABB box = new AABB(pos).inflate(0.002);
-			boolean visited = Memory.isVisited(pos);
 
 			if (kind == Kind.CHEST) {
 				// dupla chest: egy kozos doboz, ne ketto kulon
@@ -230,12 +229,11 @@ public final class GlowRenderer {
 							continue; // a masik fele rajzolja ki
 						}
 						box = box.minmax(new AABB(other).inflate(0.002));
-						visited = visited || Memory.isVisited(other);
 					}
 				}
 			}
 
-			draw(config, tracerStart, fillAlpha, kind, box, visited);
+			draw(config, tracerStart, fillAlpha, kind, box);
 		}
 
 		// 2) respawn anchorok
@@ -244,7 +242,7 @@ public final class GlowRenderer {
 				if (pos.distSqr(playerPos) > maxDistSq) {
 					continue;
 				}
-				draw(config, tracerStart, fillAlpha, Kind.RESPAWN_ANCHOR, new AABB(pos).inflate(0.002), true);
+				draw(config, tracerStart, fillAlpha, Kind.RESPAWN_ANCHOR, new AABB(pos).inflate(0.002));
 			}
 		}
 
@@ -282,7 +280,7 @@ public final class GlowRenderer {
 					stale.add(packed);
 					continue;
 				}
-				draw(config, tracerStart, fillAlpha, kind, new AABB(pos).inflate(0.002), Memory.isVisited(pos));
+				draw(config, tracerStart, fillAlpha, kind, new AABB(pos).inflate(0.002));
 			}
 			if (stale != null) {
 				for (long packed : stale) {
@@ -292,17 +290,12 @@ public final class GlowRenderer {
 		}
 	}
 
-	private static void draw(GlowConfig config, Vec3 tracerStart, int fillAlpha, Kind kind, AABB box, boolean visited) {
-		// a blokk sajat szine mindig latszik (kitoltes + vonal); a meg ki nem nyitott
-		// (kinyithato) blokk kerete a "meg nem nyitott" szinu, es erosebb a kitoltese
+	private static void draw(GlowConfig config, Vec3 tracerStart, int fillAlpha, Kind kind, AABB box) {
 		int rgb = config.rgb(kind);
-		boolean unvisited = config.markUnvisited && kind.hasMenu && !visited;
-		int strokeRgb = unvisited ? GlowConfig.COLORS[config.unvisitedColor].rgb() : rgb;
-		int effectiveFill = unvisited ? Math.max(fillAlpha, 80) : fillAlpha;
 
-		GizmoStyle style = effectiveFill > 0
-			? GizmoStyle.strokeAndFill(argb(255, strokeRgb), config.lineWidth, argb(effectiveFill, rgb))
-			: GizmoStyle.stroke(argb(255, strokeRgb), config.lineWidth);
+		GizmoStyle style = fillAlpha > 0
+			? GizmoStyle.strokeAndFill(argb(255, rgb), config.lineWidth, argb(fillAlpha, rgb))
+			: GizmoStyle.stroke(argb(255, rgb), config.lineWidth);
 
 		var props = Gizmos.cuboid(box, style);
 		if (config.throughWalls) {

@@ -7,37 +7,27 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.storage.LevelResource;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * Vilagonkent (es dimenziónkent) megjegyzi:
- *  - hol latott mar chestet / furnace-t / stb. (igy messze, betoltetlen teruleten is jelolheto)
- *  - melyiket nyitotta mar ki (a meg ki nem nyitottakat masik szinnel lehet jelolni)
- * A config/containerglow-memory.json fajlba mentodik.
+ * Vilagonkent (es dimenziónkent) megjegyzi, hol latott mar chestet / furnace-t / stb.,
+ * igy messze, betoltetlen teruleten is jelolheto. A config/containerglow-memory.json
+ * fajlba mentodik.
  */
 public final class Memory {
 
 	static final class WorldData {
 		/** blokk pozicio (BlockPos.asLong) -> Kind.ordinal() */
 		Map<Long, Integer> seen = new HashMap<>();
-		/** mar kinyitott blokkok poziciojai */
-		Set<Long> visited = new HashSet<>();
 	}
 
 	private static final Gson GSON = new GsonBuilder().create();
@@ -51,9 +41,6 @@ public final class Memory {
 	private static Object lastLevel;
 	private static boolean dirty;
 	private static long lastSave = System.currentTimeMillis();
-
-	// amire a jatekos utoljara nezett, mielott megnyitotta a menut
-	private static BlockPos lastLooked;
 
 	private Memory() {}
 
@@ -121,37 +108,12 @@ public final class Memory {
 		}
 	}
 
-	public static boolean isVisited(BlockPos pos) {
-		return current.visited.contains(pos.asLong());
-	}
-
-	private static void markVisited(BlockPos pos) {
-		if (current.visited.add(pos.asLong())) {
-			dirty = true;
-		}
-	}
-
-	/** Mindig a kliens tick vegen fut: figyeli, mit nyitott ki a jatekos. */
+	/** Minden kliens tick vegen fut: idonkent menti a memoriat. */
 	public static void tick(Minecraft mc) {
 		if (mc.level == null || mc.player == null) {
 			return;
 		}
 		update(mc);
-
-		Screen screen = mc.gui.screen();
-		if (screen == null) {
-			if (mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK) {
-				lastLooked = hit.getBlockPos();
-			} else {
-				lastLooked = null;
-			}
-		} else if (screen instanceof AbstractContainerScreen<?> containerScreen
-			&& !(containerScreen.getMenu() instanceof InventoryMenu)
-			&& lastLooked != null
-			&& GlowRenderer.isTracked(lastLooked)) {
-			markVisited(lastLooked);
-		}
-
 		if (dirty && System.currentTimeMillis() - lastSave > SAVE_INTERVAL_MS) {
 			saveNow();
 		}

@@ -33,6 +33,7 @@ public class ContainerGlowClient implements ClientModInitializer {
 			}
 		});
 
+		Memory.init();
 		GlowRenderer.init();
 	}
 }

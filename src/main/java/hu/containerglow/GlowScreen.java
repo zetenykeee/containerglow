@@ -1,22 +1,35 @@
 package hu.containerglow;
 
-import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.BooleanSupplier;
-import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
-/** Az M gombbal nyithato beallito menu. */
+/** Az M gombbal nyithato beallito menu, fekete-feher stilusban. */
 public class GlowScreen extends Screen {
 
-	private static final int COL_W = 150;
-	private static final int GAP = 10;
-	private static final int ROW_H = 24;
+	private static final int WHITE = 0xFFFFFFFF;
+	private static final int BLACK = 0xFF000000;
+	private static final int GRAY = 0xFF8A8A8A;
+	private static final int DARK_GRAY = 0xFF2A2A2A;
+	private static final int LINE_GRAY = 0xFF6A6A6A;
+
+	private static final int W = 340;
+	private static final int PAD = 12;
+	private static final int ROW = 22;
+	private static final int BTN_H = 18;
+
+	/** 0 = blokkok, 1 = beallitasok (megjegyzi, melyik volt nyitva) */
+	private static int page = 0;
 
 	public GlowScreen() {
 		super(Component.literal("Container Glow"));
@@ -26,63 +39,96 @@ public class GlowScreen extends Screen {
 	protected void init() {
 		GlowConfig c = GlowConfig.get();
 
-		int left = this.width / 2 - COL_W - GAP / 2;
-		int right = this.width / 2 + GAP / 2;
-		int full = COL_W * 2 + GAP;
-		int top = this.height / 2 - 72;
+		int rows = page == 0 ? Kind.values().length : 6;
+		int panelH = 50 + rows * ROW + 34;
+		int x0 = (this.width - W) / 2;
+		int y0 = Math.max(4, (this.height - panelH) / 2);
+		int inner = W - PAD * 2;
+		int cx = x0 + PAD;
 
-		// a StringWidget alapbol kozepre igazit a megadott szelessegen belul
-		StringWidget title = new StringWidget(left, top - 18, full, 9, this.title, this.font);
-		this.addRenderableWidget(title);
+		this.addRenderableWidget(new Panel(x0, y0, W, panelH, "CONTAINER GLOW"));
 
-		// 1. sor
-		this.addRenderableWidget(toggle(left, top, "Mod", () -> c.enabled, v -> c.enabled = v));
-		this.addRenderableWidget(toggle(right, top, "Falon at", () -> c.throughWalls, v -> c.throughWalls = v));
+		// fulek
+		int tabW = (inner - 6) / 2;
+		button(cx, y0 + 22, tabW, () -> "Blokkok", () -> WHITE, () -> page == 0, () -> switchPage(0));
+		button(cx + tabW + 6, y0 + 22, tabW, () -> "Beallitasok", () -> WHITE, () -> page == 1, () -> switchPage(1));
 
-		// 2. sor
-		this.addRenderableWidget(toggle(left, top + ROW_H, "Chest", () -> c.chests, v -> c.chests = v));
-		this.addRenderableWidget(colorButton(right, top + ROW_H, "Chest szin", () -> c.chestColor, v -> c.chestColor = v));
+		int top = y0 + 50;
 
-		// 3. sor
-		this.addRenderableWidget(toggle(left, top + ROW_H * 2, "Furnace", () -> c.furnaces, v -> c.furnaces = v));
-		this.addRenderableWidget(colorButton(right, top + ROW_H * 2, "Furnace szin", () -> c.furnaceColor, v -> c.furnaceColor = v));
+		if (page == 0) {
+			int toggleW = 190;
+			for (Kind k : Kind.values()) {
+				int y = top + k.ordinal() * ROW;
+				int i = k.ordinal();
+				button(cx, y, toggleW,
+					() -> k.label + ": " + (c.kindEnabled[i] ? "BE" : "KI"),
+					() -> c.kindEnabled[i] ? (BLACK | c.rgb(k)) : GRAY,
+					() -> false,
+					() -> c.kindEnabled[i] = !c.kindEnabled[i]);
+				button(cx + toggleW + 6, y, inner - toggleW - 6,
+					() -> GlowConfig.COLORS[c.kindColor[i]].name(),
+					() -> BLACK | c.rgb(k),
+					() -> false,
+					() -> c.kindColor[i] = (c.kindColor[i] + 1) % GlowConfig.COLORS.length);
+			}
+		} else {
+			int half = (inner - 6) / 2;
+			int right = cx + half + 6;
 
-		// 4. sor
-		this.addRenderableWidget(new ValueSlider(left, top + ROW_H * 3, COL_W, "Kitoltes", 0, 100, c.fillPercent, "%", v -> c.fillPercent = v));
-		this.addRenderableWidget(new ValueSlider(right, top + ROW_H * 3, COL_W, "Vastagsag", 1, 8, c.lineWidth, "", v -> c.lineWidth = v));
+			toggle(cx, top, half, "Mod", () -> c.enabled, () -> c.enabled = !c.enabled);
+			toggle(right, top, half, "Falon at", () -> c.throughWalls, () -> c.throughWalls = !c.throughWalls);
 
-		// 5. sor
-		this.addRenderableWidget(new ValueSlider(left, top + ROW_H * 4, COL_W, "Tavolsag", 8, 512, c.range, "", v -> c.range = v));
-		this.addRenderableWidget(toggle(right, top + ROW_H * 4, "Vonal", () -> c.tracers, v -> c.tracers = v));
+			toggle(cx, top + ROW, half, "Vonal", () -> c.tracers, () -> c.tracers = !c.tracers);
+			toggle(right, top + ROW, half, "Memoria", () -> c.remember, () -> c.remember = !c.remember);
 
-		// 6. sor
-		this.addRenderableWidget(Button.builder(Component.literal("Kesz"), b -> this.onClose())
-			.bounds(left, top + ROW_H * 5 + 4, full, 20)
-			.build());
+			toggle(cx, top + ROW * 2, half, "Meg nem nyitott", () -> c.markUnvisited, () -> c.markUnvisited = !c.markUnvisited);
+			button(right, top + ROW * 2, half,
+				() -> "Szin: " + GlowConfig.COLORS[c.unvisitedColor].name(),
+				() -> BLACK | GlowConfig.COLORS[c.unvisitedColor].rgb(),
+				() -> false,
+				() -> c.unvisitedColor = (c.unvisitedColor + 1) % GlowConfig.COLORS.length);
+
+			stepper(cx, top + ROW * 3, inner, () -> "Kitoltes: " + c.fillPercent + "%",
+				() -> c.fillPercent = Math.max(0, c.fillPercent - 10),
+				() -> c.fillPercent = Math.min(100, c.fillPercent + 10));
+			stepper(cx, top + ROW * 4, inner, () -> "Vastagsag: " + c.lineWidth,
+				() -> c.lineWidth = Math.max(1, c.lineWidth - 1),
+				() -> c.lineWidth = Math.min(8, c.lineWidth + 1));
+			stepper(cx, top + ROW * 5, inner, () -> "Tavolsag: " + c.range + " blokk",
+				() -> c.range = Math.max(8, c.range - 16),
+				() -> c.range = Math.min(512, c.range + 16));
+		}
+
+		button(cx, y0 + panelH - 26, inner, () -> "KESZ", () -> WHITE, () -> false, this::onClose);
 	}
 
-	private static Button toggle(int x, int y, String label, BooleanSupplier getter, java.util.function.Consumer<Boolean> setter) {
-		return Button.builder(toggleText(label, getter.getAsBoolean()), b -> {
-			boolean value = !getter.getAsBoolean();
-			setter.accept(value);
-			b.setMessage(toggleText(label, value));
-		}).bounds(x, y, COL_W, 20).build();
+	private void switchPage(int newPage) {
+		page = newPage;
+		this.rebuildWidgets();
 	}
 
-	private static Component toggleText(String label, boolean value) {
-		return Component.literal(label + ": " + (value ? "BE" : "KI"));
+	private void toggle(int x, int y, int w, String label, BooleanSupplier value, Runnable flip) {
+		button(x, y, w, () -> label + ": " + (value.getAsBoolean() ? "BE" : "KI"),
+			() -> value.getAsBoolean() ? WHITE : GRAY, () -> false, flip);
 	}
 
-	private static Button colorButton(int x, int y, String label, IntSupplier getter, IntConsumer setter) {
-		return Button.builder(colorText(label, getter.getAsInt()), b -> {
-			int next = (getter.getAsInt() + 1) % GlowConfig.COLORS.length;
-			setter.accept(next);
-			b.setMessage(colorText(label, next));
-		}).bounds(x, y, COL_W, 20).build();
+	private void stepper(int x, int y, int inner, Supplier<String> label, Runnable minus, Runnable plus) {
+		this.addRenderableWidget(new Label(x, y, inner - 56, BTN_H, label));
+		button(x + inner - 52, y, 24, () -> "-", () -> WHITE, () -> false, minus);
+		button(x + inner - 24, y, 24, () -> "+", () -> WHITE, () -> false, plus);
 	}
 
-	private static Component colorText(String label, int index) {
-		return Component.literal(label + ": " + GlowConfig.COLORS[index].name());
+	/**
+	 * Egy sajat kinezetu gomb: a rajzolast a FlatLook vegzi, a kattintast egy lathatatlan
+	 * (atlatszo) vanilla gomb kezeli fole.
+	 */
+	private void button(int x, int y, int w, Supplier<String> text, IntSupplier textColor, BooleanSupplier selected, Runnable action) {
+		this.addRenderableWidget(new FlatLook(x, y, w, BTN_H, text, textColor, selected));
+		Button hit = Button.builder(Component.empty(), b -> action.run())
+			.bounds(x, y, w, BTN_H)
+			.build();
+		hit.setAlpha(0f);
+		this.addRenderableWidget(hit);
 	}
 
 	@Override
@@ -106,36 +152,93 @@ public class GlowScreen extends Screen {
 		GlowConfig.save();
 	}
 
-	/** Egesz szamos csuszka. */
-	private static final class ValueSlider extends AbstractSliderButton {
-		private final String label;
-		private final int min;
-		private final int max;
-		private final String unit;
-		private final IntConsumer setter;
+	private static void drawText(GuiGraphicsExtractor g, String text, int x, int y, int color) {
+		Font font = Minecraft.getInstance().font;
+		g.text(font, text, x, y, color, false);
+	}
 
-		ValueSlider(int x, int y, int width, String label, int min, int max, int current, String unit, IntConsumer setter) {
-			super(x, y, width, 20, Component.empty(), (double) (current - min) / (max - min));
-			this.label = label;
-			this.min = min;
-			this.max = max;
-			this.unit = unit;
-			this.setter = setter;
-			this.updateMessage();
-		}
+	private static int textWidth(String text) {
+		return Minecraft.getInstance().font.width(text);
+	}
 
-		private int current() {
-			return min + (int) Math.round(this.value * (max - min));
+	/** A fekete hatter feher kerettel es cimmel. */
+	private static final class Panel extends AbstractWidget {
+		private final String title;
+
+		Panel(int x, int y, int w, int h, String title) {
+			super(x, y, w, h, Component.empty());
+			this.title = title;
+			this.active = false;
 		}
 
 		@Override
-		protected void updateMessage() {
-			this.setMessage(Component.literal(label + ": " + current() + unit));
+		protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+			int x = getX();
+			int y = getY();
+			int w = getWidth();
+			int h = getHeight();
+			g.fill(x, y, x + w, y + h, 0xF2000000);
+			g.outline(x, y, w, h, WHITE);
+			drawText(g, title, x + PAD, y + 8, WHITE);
+			g.fill(x + PAD, y + 18, x + w - PAD, y + 19, LINE_GRAY);
 		}
 
 		@Override
-		protected void applyValue() {
-			setter.accept(current());
+		protected void updateWidgetNarration(NarrationElementOutput output) {}
+	}
+
+	/** Balra igazitott szoveg. */
+	private static final class Label extends AbstractWidget {
+		private final Supplier<String> text;
+
+		Label(int x, int y, int w, int h, Supplier<String> text) {
+			super(x, y, w, h, Component.empty());
+			this.text = text;
+			this.active = false;
 		}
+
+		@Override
+		protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+			drawText(g, text.get(), getX() + 4, getY() + (getHeight() - 8) / 2, WHITE);
+		}
+
+		@Override
+		protected void updateWidgetNarration(NarrationElementOutput output) {}
+	}
+
+	/** Lapos, fekete-feher gomb kinezet (csak rajzol, a kattintast mas kezeli). */
+	private static final class FlatLook extends AbstractWidget {
+		private final Supplier<String> text;
+		private final IntSupplier textColor;
+		private final BooleanSupplier selected;
+
+		FlatLook(int x, int y, int w, int h, Supplier<String> text, IntSupplier textColor, BooleanSupplier selected) {
+			super(x, y, w, h, Component.empty());
+			this.text = text;
+			this.textColor = textColor;
+			this.selected = selected;
+			this.active = false;
+		}
+
+		@Override
+		protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+			int x = getX();
+			int y = getY();
+			int w = getWidth();
+			int h = getHeight();
+			boolean hover = mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
+			boolean sel = selected.getAsBoolean();
+
+			int background = sel ? WHITE : (hover ? DARK_GRAY : BLACK);
+			int foreground = sel ? BLACK : textColor.getAsInt();
+			g.fill(x, y, x + w, y + h, background);
+			g.outline(x, y, w, h, (hover || sel) ? WHITE : LINE_GRAY);
+
+			String s = text.get();
+			drawText(g, s, x + (w - textWidth(s)) / 2, y + (h - 8) / 2, foreground);
+		}
+
+		@Override
+		protected void updateWidgetNarration(NarrationElementOutput output) {}
 	}
 }

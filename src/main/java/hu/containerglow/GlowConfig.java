@@ -31,22 +31,50 @@ public class GlowConfig {
 
 	// fo kapcsolo
 	public boolean enabled = true;
-	// mit emeljen ki
-	public boolean chests = true;
-	public boolean furnaces = true;
-	// szinek (index a COLORS tombbe)
-	public int chestColor = 1;
-	public int furnaceColor = 0;
+	// blokk-tipusonkent: be/ki es szin (index a COLORS tombbe), a Kind.ordinal() szerint
+	public boolean[] kindEnabled = defaultEnabled();
+	public int[] kindColor = defaultColors();
 	// kitoltes atlatszosaga szazalekban (0 = csak keret)
 	public int fillPercent = 20;
 	// vonalvastagsag
 	public int lineWidth = 2;
-	// vonal a kepernyo kozepetol a chestekhez / furnace-ekhez
+	// vonal a kepernyo kozepetol a blokkokhoz
 	public boolean tracers = true;
 	// falon at is latszik
 	public boolean throughWalls = true;
 	// maximum tavolsag blokkban
 	public int range = 64;
+	// a meg ki nem nyitott chesteket / furnace-eket masik szinnel jelolje
+	public boolean markUnvisited = true;
+	public int unvisitedColor = 8;
+	// megjegyzi a mar latott blokkok helyet, igy messze is megmaradnak
+	public boolean remember = true;
+
+	private static boolean[] defaultEnabled() {
+		Kind[] kinds = Kind.values();
+		boolean[] result = new boolean[kinds.length];
+		for (Kind k : kinds) {
+			result[k.ordinal()] = k.defaultEnabled;
+		}
+		return result;
+	}
+
+	private static int[] defaultColors() {
+		Kind[] kinds = Kind.values();
+		int[] result = new int[kinds.length];
+		for (Kind k : kinds) {
+			result[k.ordinal()] = k.defaultColor;
+		}
+		return result;
+	}
+
+	public boolean isEnabled(Kind kind) {
+		return kindEnabled[kind.ordinal()];
+	}
+
+	public int rgb(Kind kind) {
+		return COLORS[kindColor[kind.ordinal()]].rgb();
+	}
 
 	public static GlowConfig get() {
 		return instance;
@@ -79,8 +107,23 @@ public class GlowConfig {
 	}
 
 	private void clamp() {
-		chestColor = Math.floorMod(chestColor, COLORS.length);
-		furnaceColor = Math.floorMod(furnaceColor, COLORS.length);
+		// a tombok merete mindig egyezzen a blokk-tipusok szamaval (uj tipus eseten az alapertek marad)
+		boolean[] enabledFixed = defaultEnabled();
+		if (kindEnabled != null) {
+			System.arraycopy(kindEnabled, 0, enabledFixed, 0, Math.min(kindEnabled.length, enabledFixed.length));
+		}
+		kindEnabled = enabledFixed;
+
+		int[] colorsFixed = defaultColors();
+		if (kindColor != null) {
+			System.arraycopy(kindColor, 0, colorsFixed, 0, Math.min(kindColor.length, colorsFixed.length));
+		}
+		for (int i = 0; i < colorsFixed.length; i++) {
+			colorsFixed[i] = Math.floorMod(colorsFixed[i], COLORS.length);
+		}
+		kindColor = colorsFixed;
+
+		unvisitedColor = Math.floorMod(unvisitedColor, COLORS.length);
 		fillPercent = Math.max(0, Math.min(100, fillPercent));
 		lineWidth = Math.max(1, Math.min(8, lineWidth));
 		range = Math.max(8, Math.min(512, range));

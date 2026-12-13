@@ -71,9 +71,9 @@ public final class PlayerWatch {
 			int distance = Math.round(entry.getValue());
 
 			if (ALERTED.add(entry.getKey())) {
-				mc.player.displayClientMessage(Component.literal(
+				mc.player.sendSystemMessage(Component.literal(
 					"[Container Glow] " + name + " " + Lang.t("kozeledben van", "is nearby")
-						+ " (" + distance + " " + Lang.t("blokk", "blocks") + ")"), false);
+						+ " (" + distance + " " + Lang.t("blokk", "blocks") + ")"));
 			}
 			if (bar.length() > 0) {
 				bar.append("  ");
@@ -83,7 +83,7 @@ public final class PlayerWatch {
 
 		// a kepernyo aljan folyamatosan frissitett tavolsag
 		if (bar.length() > 0 && ++ticks % 10 == 0) {
-			mc.player.displayClientMessage(Component.literal(bar.toString()), true);
+			mc.gui.setOverlayMessage(Component.literal(bar.toString()), false);
 		}
 	}
 }

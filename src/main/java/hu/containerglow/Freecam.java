@@ -77,16 +77,16 @@ public class Freecam {
 		active = true;
 		place();
 		mc.setCameraEntity(camera);
-		owner.displayClientMessage(Component.literal(restricted
+		mc.gui.setOverlayMessage(Component.literal(restricted
 			? Lang.t("Freecam BE (szerveren: nem megy blokkba, max " + (int) SERVER_MAX_DISTANCE + " blokk)",
 				"Freecam ON (server: no clipping, max " + (int) SERVER_MAX_DISTANCE + " blocks)")
-			: Lang.t("Freecam BE", "Freecam ON")), true);
+			: Lang.t("Freecam BE", "Freecam ON")), false);
 	}
 
 	private static void stop(Minecraft mc) {
 		if (owner != null) {
 			owner.input = savedInput;
-			owner.displayClientMessage(Component.literal(Lang.t("Freecam KI", "Freecam OFF")), true);
+			mc.gui.setOverlayMessage(Component.literal(Lang.t("Freecam KI", "Freecam OFF")), false);
 		}
 		reset(mc);
 	}

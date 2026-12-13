@@ -19,6 +19,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: current
+      # Ket jar keszul: magyar (containerglow4-4.0.0.jar) es angol (containerglow.4.English.jar)
       - name: Build
         run: gradle build --no-daemon
 
@@ -32,8 +33,13 @@ jobs:
           JAR_SIGNING_ALIAS: ${{ secrets.JAR_SIGNING_ALIAS }}
         run: |
           set -euo pipefail
-          JAR="$(find build/libs -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
-          if [ -z "$JAR" ]; then
+          shopt -s nullglob
+          JARS=()
+          for f in build/libs/*.jar; do
+            case "$f" in *-sources.jar|*-javadoc.jar) continue ;; esac
+            JARS+=("$f")
+          done
+          if [ "${#JARS[@]}" -eq 0 ]; then
             echo "No distributable JAR found"
             exit 1
           fi
@@ -43,19 +49,27 @@ jobs:
           fi
           KEYSTORE="$RUNNER_TEMP/containerglow-signing.p12"
           printf '%s' "$JAR_SIGNING_KEYSTORE_B64" | base64 --decode > "$KEYSTORE"
-          jarsigner -keystore "$KEYSTORE" -storetype PKCS12 \
-            -storepass:env JAR_SIGNING_STOREPASS \
-            -keypass:env JAR_SIGNING_KEYPASS \
-            "$JAR" "$JAR_SIGNING_ALIAS"
-          jarsigner -verify -strict -verbose "$JAR"
+          for JAR in "${JARS[@]}"; do
+            jarsigner -keystore "$KEYSTORE" -storetype PKCS12 \
+              -storepass:env JAR_SIGNING_STOREPASS \
+              -keypass:env JAR_SIGNING_KEYPASS \
+              "$JAR" "$JAR_SIGNING_ALIAS"
+            jarsigner -verify -strict -verbose "$JAR"
+          done
           rm -f "$KEYSTORE"
 
-      - name: Create SHA-256 checksum
+      - name: Create SHA-256 checksums
         run: |
+          set -euo pipefail
+          shopt -s nullglob
           cd build/libs
-          JAR="$(find . -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
-          test -n "$JAR"
-          sha256sum "$JAR" > "$JAR.sha256"
+          COUNT=0
+          for JAR in *.jar; do
+            case "$JAR" in *-sources.jar|*-javadoc.jar) continue ;; esac
+            sha256sum "$JAR" > "$JAR.sha256"
+            COUNT=$((COUNT + 1))
+          done
+          test "$COUNT" -gt 0
 
       - uses: actions/upload-artifact@v4
         with:
@@ -71,11 +85,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          shopt -s nullglob
           cd build/libs
-          JAR="$(find . -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
-          test -n "$JAR"
+          FILES=()
+          for JAR in *.jar; do
+            case "$JAR" in *-sources.jar|*-javadoc.jar) continue ;; esac
+            FILES+=("$JAR" "$JAR.sha256")
+          done
+          test "${#FILES[@]}" -gt 0
           gh release delete latest --cleanup-tag --yes || true
-          gh release create latest "$JAR" "$JAR.sha256" \
+          gh release create latest "${FILES[@]}" \
             --title "Container Glow (latest)" \
-            --notes "Kliens oldali Fabric mod, Minecraft 26.2. Toltsd le a .jar fajlt, es tedd a mods mappaba. A .sha256 fajl az ellenorzoosszeg." \
+            --notes "Fabric client-side mod, Minecraft 26.2. containerglow.4.English.jar = English menu, containerglow4-4.0.0.jar = magyar menu. Install only ONE of them (same mod) in the mods folder / Csak az EGYIKET told be a mods mappaba. The .sha256 files are checksums." \
             --target "$GITHUB_SHA"

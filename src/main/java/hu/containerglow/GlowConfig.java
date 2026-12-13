@@ -11,18 +11,23 @@ import java.nio.file.Path;
 /** Beallitasok, a config/containerglow.json fajlba mentve. */
 public class GlowConfig {
 
-	public record Preset(String name, int rgb) {}
+	public record Preset(String hungarianName, String englishName, int rgb) {
+		/** a menu nyelvenek megfelelo nev */
+		public String name() {
+			return Lang.t(hungarianName, englishName);
+		}
+	}
 
 	public static final Preset[] COLORS = {
-		new Preset("Piros", 0xFF3B30),
-		new Preset("Narancs", 0xFF9500),
-		new Preset("Sarga", 0xFFD60A),
-		new Preset("Zold", 0x30D158),
-		new Preset("Cian", 0x32D4DE),
-		new Preset("Kek", 0x0A84FF),
-		new Preset("Lila", 0xBF5AF2),
-		new Preset("Rozsaszin", 0xFF6EB4),
-		new Preset("Feher", 0xFFFFFF),
+		new Preset("Piros", "Red", 0xFF3B30),
+		new Preset("Narancs", "Orange", 0xFF9500),
+		new Preset("Sarga", "Yellow", 0xFFD60A),
+		new Preset("Zold", "Green", 0x30D158),
+		new Preset("Cian", "Cyan", 0x32D4DE),
+		new Preset("Kek", "Blue", 0x0A84FF),
+		new Preset("Lila", "Purple", 0xBF5AF2),
+		new Preset("Rozsaszin", "Pink", 0xFF6EB4),
+		new Preset("Feher", "White", 0xFFFFFF),
 	};
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();

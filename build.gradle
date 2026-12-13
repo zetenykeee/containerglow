@@ -47,3 +47,32 @@ java {
 jar {
 	inputs.property "archivesName", project.base.archivesName
 }
+
+// Angol valtozat: ugyanaz a kod, csak a nyelvjelzo fajl ("en") mas.
+// Neve: containerglow.4.English.jar (a magyar a fenti jar, containerglow4-4.0.0.jar)
+def englishMarkerDir = layout.buildDirectory.dir("generated/english-marker")
+
+tasks.register('writeEnglishMarker') {
+	def outDir = englishMarkerDir
+	outputs.dir(outDir)
+	doLast {
+		def marker = outDir.get().file('containerglow-language.txt').asFile
+		marker.parentFile.mkdirs()
+		marker.text = 'en\n'
+	}
+}
+
+tasks.register('englishJar', Jar) {
+	group = 'build'
+	dependsOn tasks.named('classes'), tasks.named('writeEnglishMarker')
+	archiveFileName = 'containerglow.4.English.jar'
+	destinationDirectory = layout.buildDirectory.dir('libs')
+	from(sourceSets.main.output) {
+		exclude 'containerglow-language.txt'
+	}
+	from(englishMarkerDir)
+}
+
+tasks.named('build') {
+	dependsOn tasks.named('englishJar')
+}

@@ -50,8 +50,8 @@ public class GlowScreen extends Screen {
 
 		// fulek
 		int tabW = (inner - 6) / 2;
-		button(cx, y0 + 22, tabW, () -> "Blokkok", () -> WHITE, () -> page == 0, () -> switchPage(0));
-		button(cx + tabW + 6, y0 + 22, tabW, () -> "Beallitasok", () -> WHITE, () -> page == 1, () -> switchPage(1));
+		button(cx, y0 + 22, tabW, () -> Lang.t("Blokkok", "Blocks"), () -> WHITE, () -> page == 0, () -> switchPage(0));
+		button(cx + tabW + 6, y0 + 22, tabW, () -> Lang.t("Beallitasok", "Settings"), () -> WHITE, () -> page == 1, () -> switchPage(1));
 
 		int top = y0 + 50;
 
@@ -61,7 +61,7 @@ public class GlowScreen extends Screen {
 				int y = top + k.ordinal() * ROW;
 				int i = k.ordinal();
 				button(cx, y, toggleW,
-					() -> k.label + ": " + (c.kindEnabled[i] ? "BE" : "KI"),
+					() -> k.label + ": " + onOff(c.kindEnabled[i]),
 					() -> c.kindEnabled[i] ? (BLACK | c.rgb(k)) : GRAY,
 					() -> false,
 					() -> c.kindEnabled[i] = !c.kindEnabled[i]);
@@ -76,23 +76,27 @@ public class GlowScreen extends Screen {
 			int right = cx + half + 6;
 
 			toggle(cx, top, half, "Mod", () -> c.enabled, () -> c.enabled = !c.enabled);
-			toggle(right, top, half, "Falon at", () -> c.throughWalls, () -> c.throughWalls = !c.throughWalls);
+			toggle(right, top, half, Lang.t("Falon at", "Through walls"),() -> c.throughWalls, () -> c.throughWalls = !c.throughWalls);
 
-			toggle(cx, top + ROW, half, "Vonal", () -> c.tracers, () -> c.tracers = !c.tracers);
-			toggle(right, top + ROW, half, "Memoria", () -> c.remember, () -> c.remember = !c.remember);
+			toggle(cx, top + ROW, half, Lang.t("Vonal", "Lines"),() -> c.tracers, () -> c.tracers = !c.tracers);
+			toggle(right, top + ROW, half, Lang.t("Memoria", "Memory"),() -> c.remember, () -> c.remember = !c.remember);
 
-			stepper(cx, top + ROW * 2, inner, () -> "Kitoltes: " + c.fillPercent + "%",
+			stepper(cx, top + ROW * 2, inner, () -> Lang.t("Kitoltes", "Fill") + ": " + c.fillPercent + "%",
 				() -> c.fillPercent = Math.max(0, c.fillPercent - 10),
 				() -> c.fillPercent = Math.min(100, c.fillPercent + 10));
-			stepper(cx, top + ROW * 3, inner, () -> "Vastagsag: " + c.lineWidth,
+			stepper(cx, top + ROW * 3, inner, () -> Lang.t("Vastagsag", "Thickness") + ": " + c.lineWidth,
 				() -> c.lineWidth = Math.max(1, c.lineWidth - 1),
 				() -> c.lineWidth = Math.min(8, c.lineWidth + 1));
-			stepper(cx, top + ROW * 4, inner, () -> "Tavolsag: " + c.range + " blokk",
+			stepper(cx, top + ROW * 4, inner, () -> Lang.t("Tavolsag", "Range") + ": " + c.range + Lang.t(" blokk", " blocks"),
 				() -> c.range = Math.max(8, c.range - 16),
 				() -> c.range = Math.min(512, c.range + 16));
 		}
 
-		button(cx, y0 + panelH - 26, inner, () -> "KESZ", () -> WHITE, () -> false, this::onClose);
+		button(cx, y0 + panelH - 26, inner, () -> Lang.t("KESZ", "DONE"), () -> WHITE, () -> false, this::onClose);
+	}
+
+	private static String onOff(boolean value) {
+		return value ? Lang.t("BE", "ON") : Lang.t("KI", "OFF");
 	}
 
 	private void switchPage(int newPage) {
@@ -101,7 +105,7 @@ public class GlowScreen extends Screen {
 	}
 
 	private void toggle(int x, int y, int w, String label, BooleanSupplier value, Runnable flip) {
-		button(x, y, w, () -> label + ": " + (value.getAsBoolean() ? "BE" : "KI"),
+		button(x, y, w, () -> label + ": " + onOff(value.getAsBoolean()),
 			() -> value.getAsBoolean() ? WHITE : GRAY, () -> false, flip);
 	}
 

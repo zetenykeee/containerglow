@@ -5,6 +5,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -31,6 +32,9 @@ public class GlowScreen extends Screen {
 	/** 0 = blokkok, 1 = beallitasok (megjegyzi, melyik volt nyitva) */
 	private static int page = 0;
 
+	/** a figyelt jatekosok nevenek beviteli mezoje (csak a Jatekosok fulon van) */
+	private EditBox nameBox;
+
 	public GlowScreen() {
 		super(Component.literal("Container Glow"));
 	}
@@ -39,7 +43,7 @@ public class GlowScreen extends Screen {
 	protected void init() {
 		GlowConfig c = GlowConfig.get();
 
-		int rows = page == 0 ? Kind.values().length : 5;
+		int rows = page == 0 ? Kind.values().length : (page == 1 ? 5 : 9);
 		int panelH = 50 + rows * ROW + 34;
 		int x0 = (this.width - W) / 2;
 		int y0 = Math.max(4, (this.height - panelH) / 2);
@@ -49,9 +53,10 @@ public class GlowScreen extends Screen {
 		this.addRenderableWidget(new Panel(x0, y0, W, panelH, "CONTAINER GLOW"));
 
 		// fulek
-		int tabW = (inner - 6) / 2;
+		int tabW = (inner - 12) / 3;
 		button(cx, y0 + 22, tabW, () -> Lang.t("Blokkok", "Blocks"), () -> WHITE, () -> page == 0, () -> switchPage(0));
 		button(cx + tabW + 6, y0 + 22, tabW, () -> Lang.t("Beallitasok", "Settings"), () -> WHITE, () -> page == 1, () -> switchPage(1));
+		button(cx + (tabW + 6) * 2, y0 + 22, tabW, () -> Lang.t("Jatekosok", "Players"), () -> WHITE, () -> page == 2, () -> switchPage(2));
 
 		int top = y0 + 50;
 
@@ -71,7 +76,7 @@ public class GlowScreen extends Screen {
 					() -> false,
 					() -> c.kindColor[i] = (c.kindColor[i] + 1) % GlowConfig.COLORS.length);
 			}
-		} else {
+		} else if (page == 1) {
 			int half = (inner - 6) / 2;
 			int right = cx + half + 6;
 
@@ -90,6 +95,26 @@ public class GlowScreen extends Screen {
 			stepper(cx, top + ROW * 4, inner, () -> Lang.t("Tavolsag", "Range") + ": " + c.range + Lang.t(" blokk", " blocks"),
 				() -> c.range = Math.max(8, c.range - 16),
 				() -> c.range = Math.min(512, c.range + 16));
+		} else {
+			// Jatekosok fül: figyelt nevek
+			toggle(cx, top, inner, Lang.t("Jatekos figyelo", "Player alert"), () -> c.watchEnabled, () -> c.watchEnabled = !c.watchEnabled);
+			stepper(cx, top + ROW, inner, () -> Lang.t("Tavolsag", "Range") + ": " + c.watchRange + Lang.t(" blokk", " blocks"),
+				() -> c.watchRange = Math.max(8, c.watchRange - 8),
+				() -> c.watchRange = Math.min(512, c.watchRange + 8));
+
+			int addW = 80;
+			nameBox = new EditBox(this.font, cx, top + ROW * 2, inner - addW - 6, BTN_H, Component.empty());
+			nameBox.setMaxLength(16);
+			this.addRenderableWidget(nameBox);
+			button(cx + inner - addW, top + ROW * 2, addW, () -> Lang.t("HOZZAAD", "ADD"), () -> WHITE, () -> false, this::addWatchedName);
+
+			// a figyelt nevek listaja (legfeljebb 6 latszik), x-szel torolheto
+			for (int n = 0; n < Math.min(6, c.watchNames.size()); n++) {
+				String name = c.watchNames.get(n);
+				int y = top + ROW * (3 + n);
+				this.addRenderableWidget(new Label(cx, y, inner - 28, BTN_H, () -> name));
+				button(cx + inner - 24, y, 24, () -> "x", () -> WHITE, () -> false, () -> removeWatchedName(name));
+			}
 		}
 
 		button(cx, y0 + panelH - 26, inner, () -> Lang.t("KESZ", "DONE"), () -> WHITE, () -> false, this::onClose);
@@ -97,6 +122,30 @@ public class GlowScreen extends Screen {
 
 	private static String onOff(boolean value) {
 		return value ? Lang.t("BE", "ON") : Lang.t("KI", "OFF");
+	}
+
+	private void addWatchedName() {
+		if (nameBox == null) {
+			return;
+		}
+		String name = nameBox.getValue().trim();
+		// ervenyes Minecraft jatekosnev: betu, szam, alahuzas, max 16 karakter
+		if (!name.matches("[A-Za-z0-9_]{1,16}")) {
+			return;
+		}
+		GlowConfig c = GlowConfig.get();
+		for (String existing : c.watchNames) {
+			if (existing.equalsIgnoreCase(name)) {
+				return;
+			}
+		}
+		c.watchNames.add(name);
+		this.rebuildWidgets();
+	}
+
+	private void removeWatchedName(String name) {
+		GlowConfig.get().watchNames.remove(name);
+		this.rebuildWidgets();
 	}
 
 	private void switchPage(int newPage) {
@@ -131,7 +180,9 @@ public class GlowScreen extends Screen {
 	@Override
 	public boolean keyPressed(KeyEvent event) {
 		// ugyanaz a gomb (M) be is zarja a menut
-		if (ContainerGlowClient.OPEN_KEY != null && ContainerGlowClient.OPEN_KEY.matches(event)) {
+		// ha a nevmezobe gepelsz, az M betu ne zarja be a menut
+		boolean typing = this.getFocused() instanceof EditBox;
+		if (!typing && ContainerGlowClient.OPEN_KEY != null && ContainerGlowClient.OPEN_KEY.matches(event)) {
 			this.onClose();
 			return true;
 		}

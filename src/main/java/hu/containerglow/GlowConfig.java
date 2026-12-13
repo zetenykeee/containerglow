@@ -51,6 +51,10 @@ public class GlowConfig {
 	public int range = 64;
 	// megjegyzi a mar latott blokkok helyet, igy messze is megmaradnak
 	public boolean remember = true;
+	// jatekos figyelo: ertesit, ha egy megadott nevu jatekos a kozeledbe er
+	public boolean watchEnabled = false;
+	public int watchRange = 128;
+	public java.util.List<String> watchNames = new java.util.ArrayList<>();
 
 	private static boolean[] defaultEnabled() {
 		Kind[] kinds = Kind.values();
@@ -128,5 +132,9 @@ public class GlowConfig {
 		fillPercent = Math.max(0, Math.min(100, fillPercent));
 		lineWidth = Math.max(1, Math.min(8, lineWidth));
 		range = Math.max(8, Math.min(512, range));
+		watchRange = Math.max(8, Math.min(512, watchRange));
+		if (watchNames == null) {
+			watchNames = new java.util.ArrayList<>();
+		}
 	}
 }

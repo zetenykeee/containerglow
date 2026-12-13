@@ -34,6 +34,7 @@ public class ContainerGlowClient implements ClientModInitializer {
 		});
 
 		Memory.init();
+		PlayerWatch.init();
 		GlowRenderer.init();
 	}
 }

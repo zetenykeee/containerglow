@@ -43,7 +43,7 @@ public class GlowScreen extends Screen {
 	protected void init() {
 		GlowConfig c = GlowConfig.get();
 
-		int rows = page == 0 ? Kind.values().length : (page == 1 ? 5 : 9);
+		int rows = page == 0 ? Kind.values().length : (page == 1 ? 6 : 9);
 		int panelH = 50 + rows * ROW + 34;
 		int x0 = (this.width - W) / 2;
 		int y0 = Math.max(4, (this.height - panelH) / 2);
@@ -95,6 +95,9 @@ public class GlowScreen extends Screen {
 			stepper(cx, top + ROW * 4, inner, () -> Lang.t("Tavolsag", "Range") + ": " + c.range + Lang.t(" blokk", " blocks"),
 				() -> c.range = Math.max(8, c.range - 16),
 				() -> c.range = Math.min(512, c.range + 16));
+			stepper(cx, top + ROW * 5, inner, () -> Lang.t("Freecam sebesseg", "Freecam speed") + ": " + c.freecamSpeed,
+				() -> c.freecamSpeed = Math.max(1, c.freecamSpeed - 2),
+				() -> c.freecamSpeed = Math.min(100, c.freecamSpeed + 2));
 		} else {
 			// Jatekosok fül: figyelt nevek
 			toggle(cx, top, inner, Lang.t("Jatekos figyelo", "Player alert"), () -> c.watchEnabled, () -> c.watchEnabled = !c.watchEnabled);

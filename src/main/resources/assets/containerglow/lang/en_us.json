@@ -1,4 +1,5 @@
 {
   "key.category.containerglow.main": "Container Glow",
-  "key.containerglow.open": "Open Container Glow menu"
+  "key.containerglow.open": "Open Container Glow menu",
+  "key.containerglow.freecam": "Toggle freecam"
 }

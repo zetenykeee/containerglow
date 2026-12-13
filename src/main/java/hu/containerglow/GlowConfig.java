@@ -54,6 +54,8 @@ public class GlowConfig {
 	// jatekos figyelo: ertesit, ha egy megadott nevu jatekos a kozeledbe er
 	public boolean watchEnabled = false;
 	public int watchRange = 128;
+	// freecam sebesseg blokk/masodperc
+	public int freecamSpeed = 12;
 	public java.util.List<String> watchNames = new java.util.ArrayList<>();
 
 	private static boolean[] defaultEnabled() {
@@ -133,6 +135,7 @@ public class GlowConfig {
 		lineWidth = Math.max(1, Math.min(8, lineWidth));
 		range = Math.max(8, Math.min(512, range));
 		watchRange = Math.max(8, Math.min(512, watchRange));
+		freecamSpeed = Math.max(1, Math.min(100, freecamSpeed));
 		if (watchNames == null) {
 			watchNames = new java.util.ArrayList<>();
 		}

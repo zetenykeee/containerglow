@@ -11,6 +11,7 @@ public class ContainerGlowClient implements ClientModInitializer {
 
 	public static final String MOD_ID = "containerglow";
 	public static KeyMapping OPEN_KEY;
+	public static KeyMapping FREECAM_KEY;
 
 	@Override
 	public void onInitializeClient() {
@@ -25,6 +26,12 @@ public class ContainerGlowClient implements ClientModInitializer {
 			InputConstants.KEY_M,
 			category));
 
+		FREECAM_KEY = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+			"key.containerglow.freecam",
+			InputConstants.Type.KEYSYM,
+			InputConstants.KEY_F7,
+			category));
+
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (OPEN_KEY.consumeClick()) {
 				if (client.gui.screen() == null && client.player != null) {
@@ -36,5 +43,6 @@ public class ContainerGlowClient implements ClientModInitializer {
 		Memory.init();
 		PlayerWatch.init();
 		GlowRenderer.init();
+		Freecam.init();
 	}
 }
